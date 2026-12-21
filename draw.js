@@ -105,6 +105,7 @@
   const SIZE = {
     car: [34, 62], taxi: [34, 62], police: [34, 64], van: [38, 76], ice: [38, 72], bus: [42, 124], tractor: [40, 56],
     bike: [15, 42], kid: [13, 34], oma: [15, 42], racer: [14, 42], cargo: [22, 58],
+    fatbike: [19, 44], grandparents: [44, 30],
   };
 
   function lights(c, w, l) {
@@ -178,7 +179,45 @@
 
   const SHIRTS = ['#ff595e', '#1982c4', '#8ac926', '#ffca3a', '#6a4c93', '#ff924c', '#f8f9fa', '#2ec4b6'];
   const HAIR = ['#5b3a21', '#e8c25a', '#2a1c14', '#b5532b', '#c99a5b'];
+  // Opa with his cap and stick, oma with her walker, arm in arm
+  function grandparents(c, v, t) {
+    const step = Math.sin(t * 5 + v.hue) * 3;
+    c.scale(1.2, 1.2);
+    for (const x of [-9, 9]) {
+      dot(c, x + 3, 5, 9, shadow, 7);
+      box(c, x - 5, -4 - step * Math.sign(x), 4, 9, 2, '#3b3533'); box(c, x + 1, -4 + step * Math.sign(x), 4, 9, 2, '#3b3533');
+    }
+    line(c, [[-16, 0], [-18, -9 - step]], '#8a5a32', 2.4);
+    line(c, [[-3, 1], [3, 1]], '#d9b99b', 4);
+    line(c, [[3, -1], [4, -10]], '#c9a0dc', 3.4); line(c, [[15, -1], [14, -10]], '#c9a0dc', 3.4);
+    box(c, 1, -14, 16, 5, 2, '#d8232a'); dot(c, 2, -13, 2, '#1b1d26'); dot(c, 16, -13, 2, '#1b1d26');
+    box(c, -17, -5, 16, 11, 5, '#6b7f5a'); box(c, 1, -5, 16, 11, 5, '#c9a0dc');
+    dot(c, -9, -1, 6, '#e9e6df'); dot(c, -9, -2.5, 5.6, '#7a6248'); box(c, -13, -9, 8, 4, 2, '#7a6248');
+    dot(c, 9, -1, 6, '#dfe3ea'); dot(c, 9, 3, 3.4, '#c9ced8');
+  }
+
+  function heart(c, x, y, r, fill) {
+    c.save(); c.translate(x, y); c.scale(r / 10, r / 10);
+    c.beginPath(); c.moveTo(0, 9); c.bezierCurveTo(-14, -1, -7, -11, 0, -4); c.bezierCurveTo(7, -11, 14, -1, 0, 9);
+    c.fillStyle = fill; c.fill(); c.restore();
+  }
+
+  // Elin waits next to the finish, waving
+  function friend(c, t) {
+    const wave = Math.sin(t * 9) * 5;
+    dot(c, 4, 6, 14, shadow, 10);
+    line(c, [[-8, 1], [-17, -13 + wave]], '#ffd9b8', 4.5); line(c, [[8, 1], [14, 9]], '#ffd9b8', 4.5);
+    box(c, -11, -6, 22, 14, 7, '#2ec4b6');
+    dot(c, 0, 4, 8, '#33211a', 11); dot(c, 0, -1, 8, '#33211a');
+    dot(c, 0, -5, 5.5, '#ffd9b8', 4.5);
+    for (let i = 0; i < 3; i++) {
+      const p = (t * 0.6 + i / 3) % 1;
+      c.globalAlpha = 1 - p; heart(c, Math.sin(p * 6 + i * 2) * 10, -18 - p * 46, 5 + p * 4, '#ff3b6b'); c.globalAlpha = 1;
+    }
+  }
+
   function bike(c, v, t) {
+    if (v.type === 'grandparents') { grandparents(c, v, t); return; }
     const [w, l] = SIZE[v.type];
     const h = l / 2, kid = v.type === 'kid' ? 0.85 : 1;
     const shirt = v.type === 'oma' ? '#c9a0dc' : v.type === 'racer' ? '#ff8a1f' : SHIRTS[v.hue % SHIRTS.length];
@@ -190,6 +229,11 @@
       box(c, -11, -h + 6, 22, 24, 4, '#a5642e'); box(c, -8.5, -h + 8.5, 17, 19, 3, '#c98549');
       dot(c, -3.5, -h + 14, 4.6, '#e8c25a'); dot(c, 4, -h + 21, 4.6, '#5b3a21');
       rearY = 13;
+    } else if (v.type === 'fatbike') {
+      box(c, -4.5, -h, 9, 17, 4, '#14161d'); box(c, -4.5, h - 17, 9, 17, 4, '#14161d');
+      for (const y of [-h + 4, -h + 9, h - 13, h - 8, h - 3]) line(c, [[-3, y], [3, y]], '#4a4e5c', 1.4);
+      line(c, [[0, -h + 11], [0, h - 11]], '#3a3f4d', 7);
+      box(c, -4, 5, 8, 14, 3, '#23252f'); dot(c, 0, -h + 2, 2.6, '#fff6c9');
     } else {
       box(c, -1.8, -h, 3.6, 15, 2, '#1b1d26'); box(c, -1.8, h - 15, 3.6, 15, 2, '#1b1d26');
       line(c, [[0, -h + 10], [0, h - 9]], CAR_COLORS[(v.hue + 3) % CAR_COLORS.length], 3);
@@ -217,11 +261,12 @@
     c.fillText(txt, x, y);
   }
 
-  function bubble(c, txt, x, y) {
+  function bubble(c, txt, x, y, below) {
     c.font = '800 13px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
     const w = c.measureText(txt).width + 16;
     box(c, x - w / 2, y - 12, w, 22, 10, '#fff');
-    c.beginPath(); c.moveTo(x - 5, y + 9); c.lineTo(x + 5, y + 9); c.lineTo(x, y + 17); c.closePath(); c.fill();
+    const d = below ? -1 : 1;
+    c.beginPath(); c.moveTo(x - 5, y + 9 * d); c.lineTo(x + 5, y + 9 * d); c.lineTo(x, y + 17 * d); c.closePath(); c.fill();
     label(c, txt, x, y - 0.5, 13, '#1b2a44');
   }
 
@@ -473,6 +518,8 @@
       if (v.kind === 'car') { car(c, v, t); if (v.blink) blinker(c, v, v.blink * v.dir, t); } else bike(c, v, t);
     }, v.cross ? (v.vx > 0 ? Math.PI / 2 : -Math.PI / 2) : (v.dir < 0 ? Math.PI : 0) + (v.turn || 0));
 
+    if (g.friend) at(136, g.length + 290, () => { c.scale(1.35, 1.35); friend(c, t); });
+
     // the player
     const p = g.player;
     if (p && !(p.inv > 0 && !p.turbo && Math.floor(t * 12) % 2)) {
@@ -506,6 +553,10 @@
       const x = Math.max(58, Math.min(w - 58, sx(v.x, v.y)));
       bubble(c, v.say, x, Math.max(120, sy(v.y) - SIZE[v.type][1] / 2 - 16));
     }
+    if (g.friend && g.dist > g.length - 100) {
+      const x = sx(136, g.length + 290);
+      bubble(c, 'Hoi Wiebe!', Math.min(w - 58, x), sy(g.length + 290) + 42, true);
+    }
     for (const f of g.floats) {
       c.globalAlpha = Math.min(1, f.life * 2.5);
       label(c, f.txt, Math.max(70, Math.min(w - 70, sx(f.x, f.y))), sy(f.y) - f.up, f.size, f.color, '#1b2a44');
@@ -517,6 +568,7 @@
     c.globalAlpha = Math.max(0, Math.min(1, p.life / p.fade));
     c.save(); c.translate(sx(p.x, p.y), sy(p.y)); c.rotate(p.rot || 0);
     if (p.shape === 'rect') { c.fillStyle = p.color; c.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); }
+    else if (p.shape === 'heart') heart(c, 0, 0, p.r * 1.6, p.color);
     else if (p.shape === 'star') star(c, 0, 0, p.r * 1.6, p.r * 0.7, 5, p.color);
     else if (p.shape === 'boom') { star(c, 0, 0, p.r, p.r * 0.6, 11, '#ff5a1f'); star(c, 0, 0, p.r * 0.75, p.r * 0.45, 11, '#ffe14d'); label(c, 'BOEM!', 0, 0, p.r * 0.38, '#c8102e', '#fff'); }
     else dot(c, 0, 0, p.r, p.color);

@@ -227,7 +227,7 @@ kbd { font: inherit; font-weight: 800; color: var(--ink); background: var(--mist
 .stars svg { width: 18px; height: 18px; display: block; fill: rgba(20, 35, 60, .2); }
 .stars .on svg { fill: #ffb800; stroke: #a86f00; stroke-width: 1; }
 
-.traffic { display: flex; justify-content: center; gap: 30px; }
+.traffic { display: flex; justify-content: center; gap: 24px; }
 .traffic div { display: grid; justify-items: center; }
 .traffic svg { width: 76px; }
 .traffic b { font-size: 30px; font-weight: 900; line-height: 1.1; }

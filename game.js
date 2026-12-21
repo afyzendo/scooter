@@ -53,7 +53,7 @@
 
   function newWorld(c) {
     return {
-      dist: 0, t: g ? g.t : 0, speed: 0, shake: 0, look: c.look, length: c.length, to: c.to,
+      dist: 0, t: g ? g.t : 0, speed: 0, shake: 0, look: c.look, length: c.length, to: c.to, friend: c.friend,
       items: [], vehicles: [], particles: [], floats: [], scooter: myScooter(),
       player: { x: 28, vx: 0, lean: 0, target: null, air: 0, airTotal: 1, inv: 0, turbo: 0, magnet: 0, shield: false, slip: 0, spin: 0 },
     };
@@ -90,7 +90,7 @@
   function confetti() {
     burst(g.player.x, g.dist, 14, () => ({
       x: rand(-180, 180), y: g.dist + rand(200, 560), vx: rand(-40, 40), vy: rand(-150, 20), vr: rand(-8, 8), rot: rand(0, 6),
-      color: pick(['#ff4d6d', '#ffd23f', '#43c04b', '#2f7de1', '#ff8a1f', '#fff']), shape: 'rect', r: rand(4, 7), life: 1.8,
+      color: pick(g.friend ? ['#ff4d6d', '#ff8fb8', '#ff3b6b', '#fff'] : ['#ff4d6d', '#ffd23f', '#43c04b', '#2f7de1', '#ff8a1f', '#fff']), shape: g.friend ? 'heart' : 'rect', r: rand(4, 7), life: 1.8,
     }));
   }
 
@@ -109,14 +109,17 @@
     const y = g.dist + ahead() + l / 2 + 30;
     if (s.cross) {
       const side = s.dir > 0 ? 1 : -1;
-      g.vehicles.push({ ...s, x: side * 215, y: y - 40, vx: -side * (55 + s.v * 35), speed: 0, minGap: 99 });
+      // Grandparents walk slowly, so they are already partly across
+      const slow = s.type === 'grandparents';
+      const x = side * (slow ? 70 + s.v * 100 : 215), pace = slow ? 26 + s.v * 10 : 55 + s.v * 35;
+      g.vehicles.push({ ...s, x, y: y - (slow ? 0 : 40), vx: -side * pace, speed: 0, minGap: 99 });
       return true;
     }
     const x = laneX(s);
     if (g.vehicles.some((v) => Math.abs(v.x - x) < w && Math.abs(v.y - y) < half(v)[1] + l / 2 + 26)) return false;
     let f;
     if (s.kind === 'car') f = s.type === 'tractor' ? 0.3 : (s.dir > 0 ? 0.5 : 0.38) + s.v * 0.12;
-    else f = s.type === 'racer' ? 0.5 : 0.28 + s.v * 0.1;
+    else f = s.type === 'grandparents' ? 0.09 : s.type === 'fatbike' ? 0.6 : s.type === 'racer' ? 0.5 : 0.28 + s.v * 0.1;
     const cruise = f * cfg.cruise;
     g.vehicles.push({ ...s, x, base: x, y, cruise, speed: cruise, minGap: 99, phase: s.v * 6 });
     return true;
@@ -214,7 +217,7 @@
       if (v.kind === 'bike') {
         if (!v.cross) v.aside = v.dir > 0 ? 170 : -170;
         else v.vx *= 1.8;
-        if (spoken++ < 2) { say(v, pick(['Ga je gang!', 'Tring tring!', 'Oeps, sorry!', 'Ja ja!', 'Hoi Wiebe!'])); sfx.bell(); }
+        if (spoken++ < 2) { say(v, pick(v.type === 'grandparents' ? ['Dag jongen!', 'Wat zeg je?', 'Rustig maar!'] : ['Ga je gang!', 'Tring tring!', 'Oeps, sorry!', 'Ja ja!', 'Hoi Wiebe!'])); if (v.type !== 'grandparents') sfx.bell(); }
       } else if (v.dir > 0) {
         const ok = v.goal === undefined && changeLane(v);
         if (spoken++ < 2) say(v, ok ? pick(['Kom maar!', 'Ga je gang!', 'Hoi Wiebe!']) : pick(['Rustig aan!', 'Kan niet!', 'Wacht even!']));
@@ -264,7 +267,7 @@
     p.vx = Math.sign(p.x - v.x || 1) * 190;
     sfx.crash();
     if (navigator.vibrate) navigator.vibrate(120);
-    say(v, v.kind === 'bike' ? pick(['Hé, kijk uit!', 'Pas op joh!', 'Au!']) : pick(['Mijn auto!', 'Kijk uit!', 'Hé daar!']));
+    say(v, v.type === 'grandparents' ? pick(['Lieve help!', 'Kijk toch uit!', 'Die jeugd!']) : v.kind === 'bike' ? pick(['Hé, kijk uit!', 'Pas op joh!', 'Au!']) : pick(['Mijn auto!', 'Kijk uit!', 'Hé daar!']));
     g.particles.push({ x: p.x, y: g.dist + 24, vx: 0, vy: 0, life: 0.7, fade: 0.25, r: 46, shape: 'boom' });
     burst(p.x, g.dist, 16, () => ({ vx: rand(-220, 220), vy: rand(-160, 220), color: pick(['#ffd23f', '#ff8a1f', '#fff']), r: rand(2, 6), life: 0.7 }));
     if (stats.hearts <= 0) setState('crash');
@@ -522,6 +525,7 @@
     car: '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M24 3 45 40H3z" fill="#fff" stroke="#d8232a" stroke-width="5" stroke-linejoin="round"/><path d="M15 32v-5l3-6h12l3 6v5h-3v2h-3v-2h-6v2h-3v-2z" fill="#16181f"/><path d="M19 26l1.6-3h6.8l1.6 3z" fill="#fff"/></svg>',
     bike: '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M24 3 45 40H3z" fill="#fff" stroke="#d8232a" stroke-width="5" stroke-linejoin="round"/><g fill="none" stroke="#16181f" stroke-width="1.8"><circle cx="18" cy="31" r="4"/><circle cx="30" cy="31" r="4"/><path d="M18 31l3-6h7l2 6M21 25l3 6 4-6-1-3h3M19 23h4"/></g></svg>',
   };
+  SIGN.walk = '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M24 3 45 40H3z" fill="#fff" stroke="#d8232a" stroke-width="5" stroke-linejoin="round"/><g fill="none" stroke="#16181f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 22v7l-2 6M19 29l3 6M19 24l-4 4v7M29 22v7l-2 6M29 29l3 6M29 24l4 4"/></g><circle cx="19" cy="18" r="2.4" fill="#16181f"/><circle cx="29" cy="18" r="2.4" fill="#16181f"/></svg>';
   const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>';
   const COIN = '<span class="coin" aria-hidden="true">€</span>';
   const starRow = (n) => `<span class="stars" role="img" aria-label="${n} van 3 sterren">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
@@ -566,7 +570,7 @@
     const c = config(n);
     show(`<h2 class="sign"><small>Level ${n}</small>${c.name}</h2>
       <p class="lead">${c.text}</p>
-      <div class="traffic"><div>${SIGN.car}<b>${c.cars}</b><span>auto's</span></div><div>${SIGN.bike}<b>${c.bikes}</b><span>fietsen</span></div></div>
+      <div class="traffic"><div>${SIGN.car}<b>${c.cars}</b><span>auto's</span></div><div>${SIGN.bike}<b>${c.bikes}</b><span>fietsen</span></div>${c.grandparents ? `<div>${SIGN.walk}<b>${c.grandparents * 2}</b><span>opa's en oma's</span></div>` : ''}</div>
       ${save.best[n] ? `<p class="help">Jouw record: ${save.best[n]} punten</p>` : ''}
       <button class="btn primary" data-do="play" data-n="${n}">Start</button>
       <button class="btn" data-do="menu">Terug</button>`);
@@ -604,7 +608,7 @@
   function showDone() {
     setState('done');
     const labels = ['Gehaald', 'Geen botsing', `${Math.ceil(data.coins * 0.5)} munten`];
-    show(`<h2 class="sign"><small>Level ${cfg.n} gehaald</small>${cfg.to} bereikt!</h2>
+    show(`<h2 class="sign"><small>Level ${cfg.n} gehaald</small>${cfg.done || cfg.to + ' bereikt!'}</h2>
       <div class="medals">${stats.stars.map((on, i) => `<div class="${on ? 'on' : ''}" style="--i:${i}">${STAR}<span>${labels[i]}</span></div>`).join('')}</div>
       <dl><dt>Verkeer ontweken</dt><dd>${stats.dodged}</dd><dt>Net aan</dt><dd>${stats.near}</dd>
       <dt>Munten</dt><dd>${stats.coins} van ${data.coins}</dd><dt>Bonus</dt><dd>${stats.bonus}</dd>

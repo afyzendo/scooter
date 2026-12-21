@@ -28,7 +28,12 @@
     { theme: 'wijk', to: 'School', name: 'Naar school', text: 'De bel gaat zo. Rijd rustig door de wijk!' },
     { theme: 'dorp', to: 'Bakker', name: 'Naar de bakker', text: 'Haal warme broodjes. Pas op voor overstekende eendjes!' },
     { theme: 'bollen', to: 'Opa & oma', name: 'Naar opa en oma', text: 'Dwars door de bollenvelden. Let op de plassen!' },
-    { theme: 'polder', to: 'Boerderij', name: 'Naar de boerderij', text: 'Tractors op de weg, en fietsers die slingeren!' },
+    {
+      theme: 'polder', to: 'Elin', name: 'Naar Elin', text: 'Elin wacht op je! Pas op voor snelle fatbikes en wandelende opa\'s en oma\'s.',
+      done: 'Je bent bij Elin!', friend: true,
+      fatbikes: 6,        // this many of the bicycles are fatbikes
+      grandparents: 5,    // couples out for a walk, on top of the other traffic
+    },
     { theme: 'stad', to: 'Stadion', name: 'Naar de wedstrijd', text: 'Druk in de stad: auto\'s wisselen hier van baan!' },
     { theme: 'strand', to: 'Strand', name: 'Naar het strand', text: 'Iedereen wil naar zee. Fietsers steken zomaar over!' },
     { theme: 'bos', to: 'Boshut', name: 'Naar de boshut', text: 'Herfst in het bos. Spring over het verkeer heen!' },
@@ -107,6 +112,17 @@
         wobble: !cross && n >= 4 && r() < 0.4 ? 16 : 3, hue: Math.floor(r() * 99), v: r(),
       };
     });
+    if (cfg.fatbikes) {
+      const plain = traffic.filter((s) => s.kind === 'bike' && !s.cross);
+      const count = Math.min(cfg.fatbikes, plain.length);
+      for (let i = 0; i < count; i++) plain[Math.floor(((i + 0.5) * plain.length) / count)].type = 'fatbike';
+    }
+    if (cfg.grandparents) {
+      let i = 0;
+      spread(cfg.grandparents, () => ({
+        kind: 'bike', type: 'grandparents', dir: r() < 0.6 ? 1 : -1, cross: i++ % 2 === 0, wobble: 0, hue: i, v: r(),
+      }));
+    }
     traffic.sort((a, b) => a.d - b.d);
 
     // Things that lie on the road
