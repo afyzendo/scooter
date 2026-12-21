@@ -166,7 +166,11 @@
     if (v.type === 'taxi') { box(c, -11, -3, 22, 9, 2, '#ffd23f'); label(c, 'TAXI', 0, 1.8, 7.5, '#23252f'); }
     if (v.type === 'police') {
       const on = Math.floor(t * 6) % 2;
-      box(c, -12, -4, 24, 7, 3, '#1c2c55'); dot(c, on ? -7 : 7, -0.5, 6, 'rgba(70,150,255,.95)');
+      box(c, -12, -4, 24, 7, 3, '#1c2c55');
+      if (v.chase) {
+        const x = on ? -7 : 7;
+        dot(c, x * 2, -0.5, 34, 'rgba(60,140,255,.22)'); dot(c, x, -0.5, 14, 'rgba(90,165,255,.5)'); dot(c, x, -0.5, 6, '#d8ebff');
+      } else { dot(c, -7, -0.5, 3, '#4f8be0'); dot(c, 7, -0.5, 3, '#4f8be0'); }
     }
     lights(c, w, l);
   }
@@ -514,6 +518,7 @@
     }
     for (const p of g.particles) if (p.low) particle(c, p, sx, sy);
     const cars = g.vehicles.filter((v) => v.y > bottom - 60 && v.y < top + 90);
+    if (g.cop) cars.push(g.cop);
     for (const v of cars) at(v.x, v.y, () => {
       if (v.kind === 'car') { car(c, v, t); if (v.blink) blinker(c, v, v.blink * v.dir, t); } else bike(c, v, t);
     }, v.cross ? (v.vx > 0 ? Math.PI / 2 : -Math.PI / 2) : (v.dir < 0 ? Math.PI : 0) + (v.turn || 0));
@@ -570,7 +575,7 @@
     if (p.shape === 'rect') { c.fillStyle = p.color; c.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); }
     else if (p.shape === 'heart') heart(c, 0, 0, p.r * 1.6, p.color);
     else if (p.shape === 'star') star(c, 0, 0, p.r * 1.6, p.r * 0.7, 5, p.color);
-    else if (p.shape === 'boom') { star(c, 0, 0, p.r, p.r * 0.6, 11, '#ff5a1f'); star(c, 0, 0, p.r * 0.75, p.r * 0.45, 11, '#ffe14d'); label(c, 'BOEM!', 0, 0, p.r * 0.38, '#c8102e', '#fff'); }
+    else if (p.shape === 'boom') { star(c, 0, 0, p.r, p.r * 0.6, 11, '#ff5a1f'); star(c, 0, 0, p.r * 0.75, p.r * 0.45, 11, '#ffe14d'); label(c, p.txt || 'BOEM!', 0, 0, p.r * (p.txt ? 0.3 : 0.38), '#c8102e', '#fff'); }
     else dot(c, 0, 0, p.r, p.color);
     c.restore();
     c.globalAlpha = 1;

@@ -57,6 +57,10 @@
       cars: 12 + 5 * (n - 1),
       bikes: 8 + 3 * (n - 1),
       cruise,
+      // Police chases: where they start (part of the route), how fast and how long
+      chases: n < 4 ? [0.4] : n < 9 ? [0.25, 0.65] : [0.18, 0.45, 0.72],
+      copSpeed: Math.min(1.2, 1.09 + 0.01 * n),   // 1 = your normal speed, gas = 1.3
+      chaseTime: Math.min(13, 8 + 0.5 * n),
       length: Math.round(cruise * seconds),
       seconds,
     };

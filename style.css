@@ -150,8 +150,8 @@ button:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
 .pedal.gas { background: #1c8a3c; }
 .pedal.horn { background: var(--yellow); color: var(--ink); width: 62px; height: 62px; }
 .pedal.horn svg { width: 32px; height: 32px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-#pedals .right { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.speed { background: rgba(20, 35, 60, .82); color: #fff; border-radius: 14px; padding: 4px 14px 6px; text-align: center; line-height: 1.05; font-variant-numeric: tabular-nums; }
+#pedals .side { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.speed { min-width: 76px; background: rgba(20, 35, 60, .82); color: #fff; border-radius: 14px; padding: 4px 14px 6px; text-align: center; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .speed b { font-size: 26px; font-weight: 900; }
 .speed span { display: block; font-size: 12px; font-weight: 700; }
 
@@ -288,8 +288,6 @@ dd { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 /* Computer with a mouse: the keyboard is used, so hide the pedals */
 @media (hover: hover) and (pointer: fine) {
   .pedal { display: none; }
-  #pedals { justify-content: center; }
-  #pedals .right { display: none; }
   .help.keys { display: block; }
   .help.touch { display: none; }
   .btn:hover { background: #dbe5f3; }

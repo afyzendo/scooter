@@ -6,6 +6,7 @@ Ride to school, the bakery, the beach or the ice rink and dodge the traffic. Eac
 
 - Three hearts per ride, and three stars per level: arrive, no crashes, half of the coins.
 - Power-ups: turbo, helmet (absorbs one crash), coin magnet, extra heart.
+- Police cars chase you: use the gas and weave through traffic until they give up. Getting caught costs a heart.
 - Ramps jump over traffic. The horn makes cyclists and cars move aside.
 - Coins buy other scooters in the garage.
 - Progress is stored on the device (`localStorage`).

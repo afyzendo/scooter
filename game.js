@@ -14,7 +14,9 @@
     'Toeter naar fietsers en auto\'s voor je: dan gaan ze aan de kant.',
     'Rem af als het druk wordt. Dat is niet laf, dat is slim!',
     'In het gras rijd je langzamer, maar je kunt er wel uitwijken.',
-    'Met turbo kan niemand je raken.',
+    'Met turbo kan niemand je raken, ook de politie niet.',
+    'Zit de politie achter je aan? Geef gas en slalom tussen het verkeer door!',
+    'Politieauto\'s zijn breed. Jij past met je scooter overal tussendoor!',
     'Kijk ver vooruit, dan zie je op tijd wat er aankomt.',
     'De linkerkant is voor tegenliggers. Rechts rijden is veiliger!',
     'Altijd een helm op. Een gouden helm-bel vangt een botsing op!',
@@ -54,7 +56,7 @@
   function newWorld(c) {
     return {
       dist: 0, t: g ? g.t : 0, speed: 0, shake: 0, look: c.look, length: c.length, to: c.to, friend: c.friend,
-      items: [], vehicles: [], particles: [], floats: [], scooter: myScooter(),
+      cop: null, items: [], vehicles: [], particles: [], floats: [], scooter: myScooter(),
       player: { x: 28, vx: 0, lean: 0, target: null, air: 0, airTotal: 1, inv: 0, turbo: 0, magnet: 0, shield: false, slip: 0, spin: 0 },
     };
   }
@@ -66,7 +68,8 @@
     g.items = data.items.map((i) => ({ ...i }));
     data.queue = data.traffic.slice();
     data.waiting = [];
-    stats = { hearts: HEARTS, coins: 0, points: 0, dodged: 0, near: 0, hits: 0, combo: 0, comboT: 0, nearCombo: 0, nearT: 0, time: 0, horn: 0 };
+    data.chases = cfg.chases.map((f) => f * cfg.length);
+    stats = { hearts: HEARTS, coins: 0, points: 0, dodged: 0, near: 0, escaped: 0, hits: 0, combo: 0, comboT: 0, nearCombo: 0, nearT: 0, time: 0, horn: 0 };
     input.drag = null;
     audio.unlock();
     setState('count');
@@ -202,6 +205,70 @@
     g.vehicles = g.vehicles.filter((v) => v.y > g.dist - 420 && v.y < g.dist + ahead() + 420 && Math.abs(v.x) < 420);
   }
 
+  // ---------- Police chase ----------
+  function endChase(c) { c.leaving = true; c.chase = false; }
+
+  function updateChase(dt) {
+    const p = g.player, below = view.h * (1 - view.anchor);
+    if (state === 'play' && !g.cop && data.chases.length && g.dist >= data.chases[0]) {
+      data.chases.shift();
+      g.cop = {
+        kind: 'car', type: 'police', chase: true, dir: 1, hue: 0, x: clamp(p.x, -110, 110), y: g.dist - below - 40,
+        speed: cfg.cruise * 1.5, left: cfg.chaseTime, siren: 0,
+      };
+      say(g.cop, 'Stop! Politie!');
+      float('Politie! Geef gas!', p.x, g.dist + 70, '#8ec5ff', 25);
+    }
+    const c = g.cop;
+    if (!c) return;
+    if (c.sayT > 0 && (c.sayT -= dt) <= 0) c.say = null;
+
+    if (c.leaving || state !== 'play') {
+      c.speed = toward(c.speed, 0, dt * 260);
+      c.turn = 0;
+    } else {
+      if ((c.siren -= dt) <= 0) { c.siren = 0.45; c.high = !c.high; sfx.siren(c.high); }
+      const [cw, cl] = half(c);
+      const gap = g.dist - c.y - cl - PL;
+      // It closes in quickly from afar, then creeps up on you
+      let want = cfg.cruise * (gap > 190 ? 1.5 : cfg.copSpeed);
+      if (p.inv > 0 && gap < 80) want = Math.min(want, g.speed * 0.9);   // a fair chance after a crash
+      let tx = p.x;
+      for (const v of g.vehicles) {
+        if (v.pushed) continue;
+        const [vw, vl] = half(v);
+        const dx = v.x - c.x, dy = v.y - c.y - cl - vl;
+        if (dy > 110 || dy < -2 * cl || v.y > g.dist || Math.abs(dx) > cw + vw + 4) continue;
+        tx = v.x + (dx > 0 ? -1 : 1) * (cw + vw + 12);                   // try to steer around it
+        if (dy < 0 && Math.abs(dx) < cw + vw - 5) {                      // bump: costs a lot of speed
+          v.pushed = dx > 0 ? 1 : -1;
+          say(v, pick(['Hop!', 'Hé!', 'Zo hé!']));
+          c.speed *= 0.45;
+          sfx.land();
+        }
+      }
+      c.speed = toward(c.speed, want, dt * (want < c.speed ? 420 : 230));
+      const vx = clamp((clamp(tx, -140, 140) - c.x) * 4, -150, 150);
+      c.x += vx * dt;
+      c.turn = (vx / 150) * 0.18;
+      c.left -= dt;
+      if (Math.abs(p.x - c.x) < cw + PW - 3 && Math.abs(g.dist - c.y) < cl + PL - 3 && p.air <= 0 && p.inv <= 0 && p.turbo <= 0) {
+        endChase(c);
+        crash(c);
+      } else if (c.left <= 0 || (gap > 380 && c.near)) {
+        endChase(c);
+        stats.escaped++;
+        score(200);
+        say(c, pick(['Te snel voor mij!', 'Ik geef het op!']));
+        float('Ontsnapt! +200', p.x, g.dist + 60, '#b8f58a', 26);
+        sfx.power();
+      }
+      if (gap < 240) c.near = true;
+    }
+    c.y += c.speed * dt;
+    if (c.y < g.dist - below - 90) g.cop = null;
+  }
+
   function say(v, txt) { v.say = txt; v.sayT = 1.3; }
 
   function horn() {
@@ -267,8 +334,8 @@
     p.vx = Math.sign(p.x - v.x || 1) * 190;
     sfx.crash();
     if (navigator.vibrate) navigator.vibrate(120);
-    say(v, v.type === 'grandparents' ? pick(['Lieve help!', 'Kijk toch uit!', 'Die jeugd!']) : v.kind === 'bike' ? pick(['Hé, kijk uit!', 'Pas op joh!', 'Au!']) : pick(['Mijn auto!', 'Kijk uit!', 'Hé daar!']));
-    g.particles.push({ x: p.x, y: g.dist + 24, vx: 0, vy: 0, life: 0.7, fade: 0.25, r: 46, shape: 'boom' });
+    say(v, v === g.cop ? 'Gepakt!' : v.type === 'grandparents' ? pick(['Lieve help!', 'Kijk toch uit!', 'Die jeugd!']) : v.kind === 'bike' ? pick(['Hé, kijk uit!', 'Pas op joh!', 'Au!']) : pick(['Mijn auto!', 'Kijk uit!', 'Hé daar!']));
+    g.particles.push({ x: p.x, y: g.dist + 24, vx: 0, vy: 0, life: 0.7, fade: 0.25, r: 46, shape: 'boom', txt: v === g.cop ? 'GEPAKT!' : '' });
     burst(p.x, g.dist, 16, () => ({ vx: rand(-220, 220), vy: rand(-160, 220), color: pick(['#ffd23f', '#ff8a1f', '#fff']), r: rand(2, 6), life: 0.7 }));
     if (stats.hearts <= 0) setState('crash');
     hud();
@@ -455,6 +522,7 @@
       updateTraffic(dt);
       checkItems(dt);
       checkVehicles();
+      if (state === 'play') updateChase(dt);
       updateEffects(dt);
       if (state === 'play' && g.dist >= g.length) finish();
       return;
@@ -467,6 +535,7 @@
       g.speed = toward(g.speed, 0, dt * (state === 'finish' ? 170 : 300));
       g.dist += g.speed * dt;
       updateTraffic(dt);
+      updateChase(dt);
       updateEffects(dt);
       if (state === 'finish' && Math.random() < dt * 5) confetti();
       if (stateTime > (state === 'finish' ? 2 : 1.4)) (state === 'finish' ? showDone : showOver)();
@@ -477,6 +546,11 @@
 
   function finish() {
     setState('finish');
+    if (g.cop && !g.cop.leaving) {       // safely at the finish: also an escape
+      endChase(g.cop);
+      stats.escaped++;
+      score(200);
+    }
     sfx.win();
     confetti();
     confetti();
@@ -514,7 +588,8 @@
     $('bar').style.transform = `scaleX(${f})`;
     $('me').style.left = f * 100 + '%';
     const p = g.player;
-    const power = p.turbo > 0 ? ['Turbo', p.turbo / TURBO_TIME, '#ff8a1f'] : p.magnet > 0 ? ['Magneet', p.magnet / MAGNET_TIME, '#ff5f8f'] : null;
+    const cop = g.cop && !g.cop.leaving && state === 'play' ? g.cop : null;
+    const power = cop ? ['Politie!', cop.left / cfg.chaseTime, '#4da3ff'] : p.turbo > 0 ? ['Turbo', p.turbo / TURBO_TIME, '#ff8a1f'] : p.magnet > 0 ? ['Magneet', p.magnet / MAGNET_TIME, '#ff5f8f'] : null;
     const key = power ? power[0] : '';
     if (key !== lastPower) { lastPower = key; $('power').hidden = !power; if (power) { $('powerName').textContent = power[0]; $('powerBar').style.background = power[2]; } }
     if (power) $('powerBar').style.transform = `scaleX(${power[1]})`;
@@ -611,7 +686,7 @@
     show(`<h2 class="sign"><small>Level ${cfg.n} gehaald</small>${cfg.done || cfg.to + ' bereikt!'}</h2>
       <div class="medals">${stats.stars.map((on, i) => `<div class="${on ? 'on' : ''}" style="--i:${i}">${STAR}<span>${labels[i]}</span></div>`).join('')}</div>
       <dl><dt>Verkeer ontweken</dt><dd>${stats.dodged}</dd><dt>Net aan</dt><dd>${stats.near}</dd>
-      <dt>Munten</dt><dd>${stats.coins} van ${data.coins}</dd><dt>Bonus</dt><dd>${stats.bonus}</dd>
+      <dt>Politie ontsnapt</dt><dd>${stats.escaped} van ${cfg.chases.length}</dd><dt>Munten</dt><dd>${stats.coins} van ${data.coins}</dd><dt>Bonus</dt><dd>${stats.bonus}</dd>
       <dt class="sum">Score</dt><dd class="sum">${stats.points}</dd></dl>
       ${stats.record ? '<p class="record">Nieuw record!</p>' : ''}
       <button class="btn primary" data-do="intro" data-n="${cfg.n + 1}">Volgende level</button>
@@ -744,10 +819,11 @@
     const W = window.innerWidth, H = window.innerHeight;
     view.dpr = Math.min(2, window.devicePixelRatio || 1);
     // The whole road always fits; larger screens show more of the surroundings
-    view.scale = Math.min(W / 420, H / 560);
+    view.scale = Math.min(W / 420, H / 660);
     view.w = W / view.scale;
     view.h = H / view.scale;
-    view.anchor = W < H ? 0.72 : H < 480 ? 0.66 : 0.78;
+    // Room behind the scooter for the police car
+    view.anchor = W < H ? 0.62 : 0.6;
     canvas.width = Math.round(W * view.dpr);
     canvas.height = Math.round(H * view.dpr);
   }

@@ -90,6 +90,7 @@
     land: () => noise(0.15, { vol: 0.25, freq: 500 }),
     near: () => tone(1250, 0.12, { type: 'triangle', vol: 0.14, to: 1700 }),
     shield: () => tone(900, 0.4, { type: 'triangle', vol: 0.2, to: 220 }),
+    siren: (high) => tone(high ? 580 : 435, 0.42, { type: 'triangle', vol: 0.09 }),
     count: () => tone(440, 0.18, { vol: 0.12 }),
     go: () => tone(880, 0.4, { vol: 0.12 }),
     win: () => tune([523, 523, 523, 659, 784, 659, 784, 1047], 0.13, { vol: 0.12 }),
