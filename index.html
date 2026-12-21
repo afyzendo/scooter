@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Wiebe's Scooter">
+  <meta name="theme-color" content="#0b4ea2">
+  <title>Wiebe's Scooter</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    // Cache bust: a fresh URL on every load, so a refresh always gets the latest
+    // CSS/JS (they're tiny). Offline, the service worker serves its saved copy.
+    window.ASSET_V = Date.now();
+    document.write('<link rel="stylesheet" href="style.css?v=' + ASSET_V + '">');
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <header id="hud">
+    <div class="top">
+      <button class="round" data-do="pause" aria-label="Pauze">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.500"/><rect x="14" y="5" width="4" height="14" rx="1.500"/></svg>
+      </button>
+      <div class="route">
+        <div class="names"><span id="levelNo"></span><span id="dest"></span></div>
+        <div class="track"><div id="bar"></div><div id="me"></div></div>
+      </div>
+      <button class="round" id="mute" data-do="mute" aria-label="Geluid uit">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6"/></svg>
+      </button>
+    </div>
+    <div class="info">
+      <span id="hearts" role="img"></span>
+      <span class="chip"><span class="coin" aria-hidden="true">€</span><span id="coins">0</span></span>
+      <span class="chip"><span id="score">0</span></span>
+    </div>
+    <div id="power" hidden><span id="powerName"></span><div><i id="powerBar"></i></div></div>
+  </header>
+
+  <div id="count" aria-live="assertive"></div>
+
+  <nav id="pedals">
+    <button class="pedal brake" data-pedal="brake">Rem</button>
+    <div class="speed"><b id="speed">0</b><span>km/u</span></div>
+    <div class="right">
+      <button class="pedal horn" data-pedal="horn" aria-label="Toeter">
+        <svg viewBox="0 0 24 24"><path d="M3 10v4h3l9 5V5l-9 5z"/><path d="M18 9.500a4 4 0 0 1 0 5M20.500 7a8 8 0 0 1 0 10" fill="none"/></svg>
+      </button>
+      <button class="pedal gas" data-pedal="gas">Gas</button>
+    </div>
+  </nav>
+
+  <div id="overlay" hidden></div>
+
+  <script>
+    for (const f of ['levels', 'audio', 'draw', 'game'])
+      document.write('<script src="' + f + '.js?v=' + ASSET_V + '"><\/script>');
+  </script>
+</body>
+</html>
